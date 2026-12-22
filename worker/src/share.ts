@@ -1,4 +1,4 @@
-import type { Summary } from "./summary";
+import { withCommas, type Summary } from "./summary";
 
 const SCRIPT = "location.replace(document.links[0].href)";
 let scriptHash: string | undefined;
@@ -10,7 +10,7 @@ export async function sharePage(site: string, self: string, login: string, year:
   const target = `${site}/?u=${login}&amp;y=${year}`;
   const title = summary ? `${summary.login}'s ${year} on GitHub` : "Github Rewind";
   const text = summary
-    ? `${summary.total.toLocaleString("en-US")} ${summary.total === 1 ? "contribution" : "contributions"}, played back on tape. Be kind, rewind.`
+    ? `${withCommas(summary.total)} ${summary.total === 1 ? "contribution" : "contributions"}, played back on tape. Be kind, rewind.`
     : "Your year on GitHub, played back on tape. For any public username.";
   const image = summary ? `${self}.png?v=${version}` : `${site}/preview.png`;
   const html = `<!doctype html>

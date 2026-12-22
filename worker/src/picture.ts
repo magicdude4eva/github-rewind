@@ -1,4 +1,4 @@
-import type { Summary } from "./summary";
+import { withCommas, type Summary } from "./summary";
 
 /**
  * The picture shown when a rewind is shared: 1200 x 630 pixels, drawn as 240 x 126 blocks.
@@ -62,7 +62,7 @@ function draw(s: Summary | null): Uint8Array {
   if (s) text(String(s.year), 226 - textWidth(String(s.year), size), size === 2 ? 11 : 15, size, "ink");
 
   if (s) {
-    const total = s.total.toLocaleString("en-US");
+    const total = withCommas(s.total);
     const scale = Math.min(4, Math.floor(126 / (total.length * 6)));
     // Colours slightly apart, as on a worn tape
     text(total, 7, 44, scale, "red");
@@ -110,6 +110,14 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
   return out;
 }
 
+/** The fixed Huffman codes, already reversed because they are stored highest bit first. */
+const CODES = Uint16Array.from({ length: 288 }, (_, n) => {
+  let [code, count] = n < 144 ? [0x30 + n, 8] : n < 256 ? [0x190 + n - 144, 9] : n < 280 ? [n - 256, 7] : [0xc0 + n - 280, 8];
+  let reversed = 0;
+  for (; count > 0; count--, code >>= 1) reversed = (reversed << 1) | (code & 1);
+  return reversed;
+});
+
 /**
  * Compresses runs of equal bytes (zlib format, fixed codes, RFC 1950 and 1951).
  * The picture has 756,000 bytes but only a few thousand runs, so this is far cheaper than CompressionStream.
@@ -124,14 +132,7 @@ function zlibRuns() {
       bits >>>= 8;
     }
   };
-  /** Huffman codes are stored highest bit first. */
-  const code = (value: number, count: number) => {
-    let reversed = 0;
-    for (let i = 0; i < count; i++) reversed |= ((value >> i) & 1) << (count - 1 - i);
-    put(reversed, count);
-  };
-  const symbol = (n: number) =>
-    n < 144 ? code(0x30 + n, 8) : n < 256 ? code(0x190 + n - 144, 9) : n < 280 ? code(n - 256, 7) : code(0xc0 + n - 280, 8);
+  const symbol = (n: number) => put(CODES[n]!, n < 144 ? 8 : n < 256 ? 9 : n < 280 ? 7 : 8);
   /** Repeats the previous byte 3 to 258 times. */
   const repeat = (length: number) => {
     const l = length - 3;
@@ -142,7 +143,7 @@ function zlibRuns() {
       symbol(261 + 4 * extra + ((l >> extra) & 3));
       put(l & ((1 << extra) - 1), extra);
     }
-    code(0, 5);
+    put(0, 5);
   };
   put(0b011, 3);
   return {
@@ -173,12 +174,16 @@ export function picture(summary: Summary | null): Uint8Array {
   const zlib = zlibRuns();
   // Every line stores the difference to the one above (PNG filter 2), so repeated lines are zeros.
   for (let y = 0; y < HEIGHT; y++) {
-    const difference = (x: number) => (pixels[y * WIDTH + x]! - (y ? pixels[(y - 1) * WIDTH + x]! + dark : 0)) & 255;
+    const row0 = y * WIDTH;
     zlib.run(2, 1);
-    for (let x = 0; x < WIDTH; ) {
-      const start = x, value = difference(x);
-      while (++x < WIDTH && difference(x) === value);
-      zlib.run(value, (x - start) * SCALE);
+    let value = 0, start = 0;
+    for (let x = 0; x <= WIDTH; x++) {
+      const next = x === WIDTH ? -1 : (pixels[row0 + x]! - (y ? pixels[row0 - WIDTH + x]! + dark : 0)) & 255;
+      if (x && next !== value) {
+        zlib.run(value, (x - start) * SCALE);
+        start = x;
+      }
+      value = next;
     }
     for (let row = 2; row <= SCALE; row++) {
       zlib.run(2, 1);
