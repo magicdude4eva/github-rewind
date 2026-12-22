@@ -3,9 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: https://avatars.githubusercontent.com; connect-src https://rewind.naschenweng.info http://localhost:8787; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' blob: https://avatars.githubusercontent.com; connect-src https://rewind.naschenweng.info http://localhost:8787; base-uri 'none'; form-action 'self'">
 <title>Github Rewind</title>
 <meta name="description" content="Your year on GitHub, played back. For any public username.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Github Rewind">
+<meta property="og:description" content="Your year on GitHub, played back. For any public username.">
+<meta property="og:url" content="https://rewind.naschenweng.eu/">
+<meta property="og:image" content="https://rewind.naschenweng.eu/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1424c8">
 <link rel="icon" href="favicon.svg">
 <link rel="preload" href="fonts/vt323.woff2" as="font" type="font/woff2" crossorigin>
@@ -41,11 +49,18 @@
       <div class="ribs" aria-hidden="true"></div>
     </div>
     <button class="primary" id="go"><svg><use href="#i-rew"/></svg><span aria-live="polite">Rewind</span></button>
+    <div id="check"></div>
     <p id="status" role="status"></p>
   </form>
   <noscript><p>Github Rewind needs JavaScript.</p></noscript>
   <footer>
-    <p>Uses public GitHub activity only. Independent project, not affiliated with GitHub. <a href="https://github.com/magicdude4eva/github-rewind">Source code</a></p>
+    <p>Uses public GitHub activity only. Independent project, not affiliated with GitHub.</p>
+    <nav aria-label="About">
+      <a href="https://github.com/magicdude4eva/github-rewind">Source on GitHub</a>
+      <a href="https://www.linkedin.com/in/gerdnaschenweng/" rel="me noopener">Gerd on LinkedIn</a>
+      <a href="imprint.html#opt-out">Remove my rewind</a>
+      <a href="imprint.html">Imprint and privacy</a>
+    </nav>
   </footer>
 </main>
 <section id="story" aria-label="Rewind" hidden>

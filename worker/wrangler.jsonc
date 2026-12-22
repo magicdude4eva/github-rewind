@@ -7,7 +7,8 @@
   "routes": [{ "pattern": "rewind.naschenweng.info", "custom_domain": true }],
   "workers_dev": false,
   "observability": { "enabled": false },
-  "triggers": { "crons": ["17 3 * * *"] },
+  // Every 15 minutes: clean up, and act on new opt-out requests.
+  "triggers": { "crons": ["*/15 * * * *"] },
   // Running your own copy? Create a database with `wrangler d1 create github-rewind` and use its id here.
   "d1_databases": [
     { "binding": "DB", "database_name": "github-rewind", "database_id": "8cac452f-2098-44da-b59d-169d2633c0b5", "migrations_dir": "migrations" }
@@ -20,6 +21,7 @@
   // GITHUB_APP_PRIVATE_KEY (PKCS#8) and, optionally, TURNSTILE_SECRET. Local dev may use GITHUB_TOKEN.
   "vars": {
     "ALLOWED_ORIGIN": "https://rewind.naschenweng.eu",
+    "OPT_OUT_REPO": "magicdude4eva/github-rewind",
     "GITHUB_APP_ID": "6345808",
     "GITHUB_INSTALLATION_ID": "196114290"
   }

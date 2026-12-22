@@ -1,0 +1,18 @@
+name: Remove my rewind
+description: Delete the rewinds of your GitHub account and prevent new ones.
+title: "Remove my rewind"
+labels: ["opt-out"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This applies to the account you are signed in with now. Within about 15 minutes, everything saved about it is deleted and no new rewind can be made.
+
+        This request is public. You don't need to give a reason.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirm
+      options:
+        - label: Remove the rewinds of my account and don't make new ones.
+          required: true

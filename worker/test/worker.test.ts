@@ -35,8 +35,9 @@ const reply = (u: GitHubUser | null, remaining = 4000, errors?: unknown) =>
     data: { rateLimit: { remaining, resetAt: new Date(Date.now() + 1_800_000).toISOString() }, user: u, mergedPrs: { issueCount: 1 } },
     ...(errors ? { errors } : {}),
   });
+const ctx = { waitUntil: () => {} } as any;
 const call = (method: string, path: string, headers = {}) =>
-  worker.fetch!(new Request(`https://w/api/rewind/${path}`, { method, headers }) as any, env, {} as any) as Promise<Response>;
+  worker.fetch!(new Request(`https://w/api/rewind/${path}`, { method, headers }) as any, env, ctx) as Promise<Response>;
 
 beforeEach(async () => {
   await applyD1Migrations(base.DB, base.TEST_MIGRATIONS);
@@ -157,5 +158,72 @@ describe("api", () => {
     expect((await call("POST", "octo/2007")).status).toBe(400);
     expect((await call("POST", "octo/2999")).status).toBe(400);
     expect(github).not.toHaveBeenCalled();
+  });
+});
+
+const open = (path: string) => worker.fetch!(new Request(`https://w${path}`) as any, env, ctx) as Promise<Response>;
+
+describe("shared links", () => {
+  it("shows a preview with a picture for a saved rewind", async () => {
+    await call("POST", "octo/2025");
+    github.mockClear();
+    const html = await (await open("/octo/2025")).text();
+    expect(html).toContain("<title>Octo's 2025 on GitHub</title>");
+    expect(html).toContain("10 contributions");
+    expect(html).toContain('href="https://rewind.naschenweng.eu/?u=octo&amp;y=2025"');
+    const image = /og:image" content="https:\/\/w([^"]+)"/.exec(html)![1]!;
+    const res = await open(image);
+    expect(res.headers.get("content-type")).toBe("image/png");
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    expect([...bytes.slice(1, 4)]).toEqual([80, 78, 71]);
+    expect(new DataView(bytes.buffer).getUint32(16)).toBe(1200);
+    expect(github).not.toHaveBeenCalled();
+  });
+  it("never calls GitHub or names anyone when nothing is saved", async () => {
+    const html = await (await open("/nobody/2025")).text();
+    expect(html).toContain("<title>Github Rewind</title>");
+    expect((await open("/nobody/2025.png")).status).toBe(404);
+    expect(github).not.toHaveBeenCalled();
+  });
+  it("rejects names that could break out of the page", async () => {
+    expect((await open("/%22%3E%3Cscript%3E/2025")).status).toBe(404);
+  });
+});
+
+describe("opting out", () => {
+  it("deletes saved rewinds of issue authors only, and keeps them out", async () => {
+    await call("POST", "octo/2025");
+    await call("POST", "other/2025");
+    github.mockImplementation(async () => Response.json({ data: { repository: { issues: { nodes: [
+      { author: { __typename: "User", login: "Octo" } }, { author: { __typename: "Bot", login: "other" } }, { author: null },
+    ] } } } }));
+    await worker.scheduled!({} as any, env, ctx);
+    expect((await call("GET", "octo/2025")).status).toBe(410);
+    expect((await call("POST", "octo/2025")).status).toBe(410);
+    expect((await open("/octo/2025.png")).status).toBe(404);
+    expect(await (await open("/octo/2025")).text()).not.toContain("Octo");
+    expect((await call("GET", "other/2025")).status).toBe(200);
+  });
+});
+
+describe("bot check", () => {
+  const answer = (over = {}) => ({ success: true, action: "rewind", hostname: "rewind.naschenweng.eu", ...over });
+  const withCheck = (result: unknown) => {
+    env.TURNSTILE_SECRET = "test";
+    github.mockImplementation(async (url: string) => (String(url).includes("turnstile") ? Response.json(result) : reply(user())));
+  };
+  it("builds only with a valid token for this site and action", async () => {
+    withCheck(answer());
+    expect((await call("POST", "octo/2025")).status).toBe(403);
+    expect((await call("POST", "octo/2025", { "x-turnstile-token": "t" })).status).toBe(200);
+  });
+  it.each([{ success: false }, { action: "login" }, { hostname: "evil.example" }])("refuses %o", async (over) => {
+    withCheck(answer(over));
+    expect((await call("POST", "octo/2025", { "x-turnstile-token": "t" })).status).toBe(403);
+  });
+  it("isn't needed for saved rewinds", async () => {
+    await call("POST", "octo/2025");
+    withCheck(answer());
+    expect((await call("GET", "octo/2025")).status).toBe(200);
   });
 });

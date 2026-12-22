@@ -123,3 +123,27 @@ export async function fetchYear(env: GitHubEnv, login: string, year: number, now
   }
   return { user: data.user, mergedPrs: data.mergedPrs.issueCount, quota };
 }
+
+const OPT_OUTS = `query($owner:String!,$name:String!){
+  repository(owner:$owner,name:$name){
+    issues(labels:["opt-out"],first:100,orderBy:{field:CREATED_AT,direction:DESC}){nodes{author{__typename login}}}
+  }
+}`;
+
+/** Who asked not to be included. GitHub vouches for the author, so nobody can opt out someone else. */
+export async function fetchOptOuts(env: GitHubEnv, repo: string, now: number): Promise<string[]> {
+  const [owner, name] = repo.split("/");
+  const res = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: { authorization: `Bearer ${await getToken(env, now)}`, "content-type": "application/json", "user-agent": USER_AGENT },
+    body: JSON.stringify({ query: OPT_OUTS, variables: { owner, name } }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`Opt-out query failed: ${res.status}`);
+  const body = await res.json<{
+    data?: { repository: { issues: { nodes: { author: { __typename: string; login: string } | null }[] } } | null };
+    errors?: { message: string }[];
+  }>();
+  if (!body.data?.repository) throw new Error(`Opt-out query failed: ${body.errors?.[0]?.message ?? "no repository"}`);
+  return body.data.repository.issues.nodes.flatMap(({ author }) => (author?.__typename === "User" ? [author.login] : []));
+}
