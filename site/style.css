@@ -60,6 +60,8 @@ h1 { font-size: clamp(2.1rem, 9.2vw, 4.4rem); }
 #check { margin-top: .7rem; }
 #status { min-height: 2.4em; margin-top: .7rem; }
 footer { font-size: 1.2rem; }
+/* Keeps its height while empty, so nothing jumps. */
+#stats { min-height: 1.2em; margin-bottom: .5rem; }
 footer nav { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 1.3rem; margin-top: .3rem; }
 footer nav a { padding: .4rem 0; }
 

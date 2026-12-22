@@ -241,3 +241,18 @@ describe("bot check", () => {
     expect((await call("GET", "octo/2025")).status).toBe(200);
   });
 });
+
+describe("stats", () => {
+  it("counts rewinds and people on schedule, without opt-outs, even if GitHub fails", async () => {
+    await call("POST", "octo/2025");
+    await call("POST", "octo/2024");
+    await call("POST", "other/2025");
+    const stats = async () => (await open("/api/stats")).json();
+    github.mockImplementation(async () => new Response("", { status: 500 }));
+    await expect(worker.scheduled!({} as any, env, ctx)).rejects.toThrow();
+    expect(await stats()).toEqual({ rewinds: 3, people: 2 });
+    github.mockImplementation(async () => Response.json({ data: { repository: { issues: { nodes: [{ author: { __typename: "User", login: "octo" } }] } } } }));
+    await worker.scheduled!({} as any, env, ctx);
+    expect(await stats()).toEqual({ rewinds: 1, people: 1 });
+  });
+});
