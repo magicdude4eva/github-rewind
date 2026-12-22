@@ -1,3 +1,5 @@
+import { checkToken } from "./check.js";
+
 const API = location.hostname === "localhost" ? "http://localhost:8787" : "https://rewind.naschenweng.info";
 const MAX_WAIT_MS = 45_000;
 
@@ -6,10 +8,14 @@ export const MESSAGES = {
   opted_out: "This person asked not to have a rewind.",
   too_many_requests: "That's a lot of rewinds. Wait a minute, then try again.",
   paused: "GitHub's hourly limit is used up, so new rewinds are on pause.",
+  check_failed: "Couldn't confirm that you're not a bot. If you block scripts, allow challenges.cloudflare.com and try again.",
   github_error: "GitHub didn't answer in time. Try again in a moment.",
   offline: "Couldn't reach Github Rewind. Check your connection and try again.",
   error: "Something went wrong on our side. Try again in a moment.",
 };
+
+/** Has a preview picture, and leads back to this site. */
+export const shareLink = ({ login, year }) => `${API}/${login}/${year}`;
 
 export class RewindError extends Error {
   constructor(state, retryAfter = 0) {
@@ -20,9 +26,11 @@ export class RewindError extends Error {
 }
 
 async function request(method, path, signal) {
+  const token = method === "POST" ? await checkToken() : null;
+  signal.throwIfAborted();
   let res;
   try {
-    res = await fetch(`${API}/api/rewind/${path}`, { method, signal });
+    res = await fetch(`${API}/api/rewind/${path}`, { method, signal, headers: token ? { "x-turnstile-token": token } : {} });
   } catch (error) {
     if (signal.aborted) throw error;
     throw new RewindError("offline");

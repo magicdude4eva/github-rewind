@@ -1,4 +1,6 @@
-import { fetchYear, RateLimited, type GitHubEnv } from "./github";
+import { fetchOptOuts, fetchYear, RateLimited, type GitHubEnv } from "./github";
+import { picture } from "./picture";
+import { sharePage } from "./share";
 import * as store from "./store";
 import { summarize } from "./summary";
 
@@ -6,12 +8,17 @@ export interface Env extends GitHubEnv {
   DB: D1Database;
   CREATE_LIMIT: RateLimit;
   ALLOWED_ORIGIN: string;
+  /** Bot protection for new rewinds. Off while this is empty. */
   TURNSTILE_SECRET?: string;
+  /** Opt-out requests are issues with the label "opt-out" in this repository. */
+  OPT_OUT_REPO?: string;
 }
 
 /** Stop building new rewinds when this few points are left. */
 const RESERVE = 500;
 const ROUTE = /^\/api\/rewind\/([a-z\d][a-z\d_-]{0,38})\/(\d{4})$/i;
+/** Links to share: /name/2026 with a preview, and its picture /name/2026.png */
+const SHARE_ROUTE = /^\/([a-z\d][a-z\d_-]{0,38})\/(\d{4})(\.png)?$/i;
 const FIRST_YEAR = 2008;
 
 function json(env: Env, status: number, body: unknown, headers: Record<string, string> = {}) {
@@ -33,21 +40,43 @@ const wait = (env: Env, status: number, state: string, seconds: number) =>
 async function isHuman(env: Env, request: Request): Promise<boolean> {
   if (!env.TURNSTILE_SECRET) return true;
   const response = request.headers.get("x-turnstile-token");
-  if (!response) return false;
+  if (!response || response.length > 2048) return false;
   const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ secret: env.TURNSTILE_SECRET, response }),
     signal: AbortSignal.timeout(5_000),
   });
-  return res.ok && (await res.json<{ success: boolean }>()).success;
+  if (!res.ok) return false;
+  const result = await res.json<{ success: boolean; action?: string; hostname?: string }>();
+  return result.success && result.action === "rewind" && result.hostname === new URL(env.ALLOWED_ORIGIN).hostname;
+}
+
+/** Only shows saved rewinds: a shared link never costs GitHub quota. */
+async function share(env: Env, ctx: ExecutionContext, url: URL, match: RegExpExecArray): Promise<Response> {
+  const login = match[1]!.toLowerCase();
+  const year = Number(match[2]);
+  const { saved, optedOut } = await store.lookup(env.DB, login, year, Date.now());
+  const summary = optedOut ? null : (saved?.summary ?? null);
+  const version = saved?.fetchedAt ?? 0;
+  if (!match[3]) return sharePage(env.ALLOWED_ORIGIN, `${url.origin}/${summary?.login ?? login}/${year}`, login, year, summary, version);
+  if (!summary) return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
+
+  const key = `${url.origin}/${login}/${year}.png?v=${version}`;
+  const cached = await caches.default.match(key);
+  if (cached) return cached;
+  const response = new Response(await picture(summary), {
+    headers: { "content-type": "image/png", "cache-control": "public, max-age=3600", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" },
+  });
+  ctx.waitUntil(caches.default.put(key, response.clone()));
+  return response;
 }
 
 /**
  * GET  returns a saved rewind and never calls GitHub.
  * POST builds or refreshes one if needed. 202 means: try again after Retry-After.
  */
-async function handle(request: Request, env: Env): Promise<Response> {
+async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 204,
@@ -59,7 +88,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
       },
     });
   }
-  const match = ROUTE.exec(new URL(request.url).pathname);
+  const url = new URL(request.url);
+  const shared = SHARE_ROUTE.exec(url.pathname);
+  if (shared && (request.method === "GET" || request.method === "HEAD")) return share(env, ctx, url, shared);
+  if (url.pathname === "/") return Response.redirect(env.ALLOWED_ORIGIN, 302);
+  const match = ROUTE.exec(url.pathname);
   if (!match) return json(env, 404, { state: "bad_request" });
   if (request.method !== "GET" && request.method !== "POST") return json(env, 405, { state: "bad_request" });
 
@@ -111,15 +144,17 @@ async function handle(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
-      return await handle(request, env);
+      return await handle(request, env, ctx);
     } catch (error) {
       console.error(error instanceof Error ? error.message : "unknown error");
       return json(env, 500, { state: "error" });
     }
   },
   async scheduled(_event, env) {
-    await store.cleanup(env.DB, Date.now());
+    const now = Date.now();
+    await store.cleanup(env.DB, now);
+    if (env.OPT_OUT_REPO) await store.optOut(env.DB, await fetchOptOuts(env, env.OPT_OUT_REPO, now));
   },
 } satisfies ExportedHandler<Env>;

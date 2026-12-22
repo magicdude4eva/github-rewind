@@ -63,6 +63,16 @@ export const saveMiss = (db: D1Database, login: string, now: number) =>
 export const pauseUntil = (db: D1Database, until: number) =>
   db.prepare("UPDATE pause SET until = max(until, ?) WHERE id = 1").bind(until).run();
 
+/** Removes everything saved about these people and keeps new rewinds from being built. */
+export async function optOut(db: D1Database, logins: string[]) {
+  if (!logins.length) return;
+  const list = JSON.stringify(logins.map((login) => login.toLowerCase()));
+  await db.batch([
+    db.prepare("INSERT OR IGNORE INTO optouts (login) SELECT value FROM json_each(?)").bind(list),
+    db.prepare("DELETE FROM rewinds WHERE login IN (SELECT value FROM json_each(?))").bind(list),
+  ]);
+}
+
 export const cleanup = (db: D1Database, now: number) =>
   db.batch([
     db.prepare("DELETE FROM locks WHERE expires_at <= ?").bind(now),

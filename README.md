@@ -20,7 +20,8 @@ It uses only GitHub's official API. There is no crawling.
 - The current year is refreshed at most once a day. Past years are frozen after a final refresh in January.
 - Simultaneous requests for the same rewind are merged, and at most 4 queries run at once.
 - New rewinds pause when 500 points are left, or when GitHub asks to slow down. Saved ones keep working.
-- Each visitor can request 10 rewinds a minute.
+- Each visitor can request about 10 rewinds a minute.
+- Cloudflare Turnstile can check that new rewinds are requested by people. It is on when the site key (`site/check.js`) and the Worker secret `TURNSTILE_SECRET` are set. Set the key and deploy the site first.
 
 ### Privacy
 
@@ -28,6 +29,7 @@ It uses only GitHub's official API. There is no crawling.
 - Private work appears only as a number, and only if the user shows it on their profile.
 - API responses ask search engines not to index them.
 - The browser remembers whether sound is on or off. Nothing else is stored there.
+- Anyone can [have their rewind removed](https://rewind.naschenweng.eu/imprint.html#opt-out): the Worker looks for issues with the label `opt-out` every 15 minutes, deletes what is saved about their authors and builds no new rewinds for them.
 - Profile pictures load directly from GitHub, so GitHub sees the visitor's request.
 
 ## API
@@ -36,6 +38,8 @@ It uses only GitHub's official API. There is no crawling.
 |---|---|
 | `GET /api/rewind/:login/:year` | The saved rewind, or 404. Never calls GitHub. |
 | `POST /api/rewind/:login/:year` | Builds or refreshes the rewind if needed. `202` means: try again after `Retry-After`. |
+| `GET /:login/:year` | A link to share: shows a preview, then leads to the website. |
+| `GET /:login/:year.png` | The preview picture of a saved rewind. |
 
 ## Development
 

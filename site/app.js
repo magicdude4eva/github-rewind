@@ -1,4 +1,4 @@
-import { loadRewind, RewindError } from "./api.js";
+import { loadRewind, RewindError, shareLink } from "./api.js";
 import { buildCards, dateOf, longDate, MONTHS, number, plural } from "./cards.js";
 import { pixels } from "./icons.js";
 import { drawPoster } from "./image.js";
@@ -331,8 +331,8 @@ menu.addEventListener("toggle", (event) => {
     resume = !story.classList.contains("paused");
     setPaused(true);
     const text = `${summary.login}'s ${summary.year} on GitHub: ${plural(summary.total, "contribution")}. Be kind, rewind.`;
-    $("#share-x").href = `https://x.com/intent/post?${new URLSearchParams({ text, url: location.href })}`;
-    $("#share-linkedin").href = `https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({ url: location.href })}`;
+    $("#share-x").href = `https://x.com/intent/post?${new URLSearchParams({ text, url: shareLink(summary) })}`;
+    $("#share-linkedin").href = `https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({ url: shareLink(summary) })}`;
     $("#copy").textContent = "Copy link";
   } else if (resume && !story.hidden) setPaused(false);
 });
@@ -345,8 +345,8 @@ $("#save").onclick = async () => {
   });
 };
 $("#copy").onclick = async () => {
-  try { await navigator.clipboard.writeText(location.href); $("#copy").textContent = "Link copied"; }
-  catch { $("#copy").textContent = "Copy it from the address bar"; }
+  try { await navigator.clipboard.writeText(shareLink(summary)); $("#copy").textContent = "Link copied"; }
+  catch { $("#copy").textContent = "Couldn't copy"; }
 };
 
 stage.onpointerdown = () => { closedByTap = menu.matches(":popover-open"); };
