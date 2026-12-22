@@ -2,7 +2,7 @@
 
 Your year on GitHub as a short, swipeable story: contributions, streaks, top repositories, languages and more, for any public username.
 
-> **Status:** early development. The backend is online at `rewind.naschenweng.info`. The website isn't published yet.
+> **Live at [rewind.naschenweng.eu](https://rewind.naschenweng.eu)**
 
 Independent project, not affiliated with or endorsed by GitHub.
 
