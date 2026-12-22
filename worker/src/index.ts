@@ -65,7 +65,7 @@ async function share(env: Env, ctx: ExecutionContext, url: URL, match: RegExpExe
   const key = `${url.origin}/${login}/${year}.png?v=${version}`;
   const cached = await caches.default.match(key);
   if (cached) return cached;
-  const response = new Response(await picture(summary), {
+  const response = new Response(picture(summary), {
     headers: { "content-type": "image/png", "cache-control": "public, max-age=3600", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" },
   });
   ctx.waitUntil(caches.default.put(key, response.clone()));
