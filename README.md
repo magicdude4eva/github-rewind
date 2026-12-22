@@ -4,6 +4,8 @@ Your year on GitHub as a short, swipeable story: contributions, streaks, top rep
 
 > **Live at [rewind.naschenweng.eu](https://rewind.naschenweng.eu)**
 
+[![A cassette with the name magicdude4eva rewinds, then cards show the contributions, calendar, top repositories, languages, badges and a poster of the year](docs/rewind.gif)](https://rewind.naschenweng.eu/?u=magicdude4eva&y=2026)
+
 Independent project, not affiliated with or endorsed by GitHub.
 
 ## How it works
