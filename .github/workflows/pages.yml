@@ -1,4 +1,4 @@
-# Manual until the API is online.
+# Started by hand.
 name: Deploy site
 on: workflow_dispatch
 permissions:

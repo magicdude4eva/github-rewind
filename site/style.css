@@ -138,7 +138,7 @@ footer { font-size: 1.2rem; }
 nav { display: flex; justify-content: center; gap: clamp(0rem, 2vw, 1.5rem); }
 nav button { border: 0; background: none; padding: .4rem .55rem; min-height: 44px; display: flex; gap: .4em; align-items: center; }
 nav button:disabled { opacity: .45; cursor: default; }
-@media (max-height: 620px) { .poster { max-height: 57dvh; } }
+@media (max-height: 760px) { .poster { max-height: 57dvh; } }
 /* Phones: icon above the word, like the keys of a recorder. */
 @media (max-width: 520px) { nav button { flex: 1; flex-direction: column; justify-content: center; gap: .15rem; padding: .3rem 0; font-size: 1.3rem; line-height: 1; } }
 #menu { inset: auto 1.25rem calc(max(.7rem, env(safe-area-inset-bottom)) + 4.6rem) auto; margin: 0; width: min(18rem, 100% - 2.5rem); padding: .5rem; border: 3px solid var(--white); background: var(--screen); color: var(--white); box-shadow: .4rem .4rem 0 rgb(0 0 0 / .6); }
