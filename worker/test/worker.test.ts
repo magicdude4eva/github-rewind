@@ -174,9 +174,11 @@ describe("shared links", () => {
     expect(html).toContain("<title>Octo's 2025 on GitHub</title>");
     const text = (page: string) => /og:description" content="([^"]+)"/.exec(page)![1]!;
     expect(text(html)).toMatch(/^10 contributions, 5 active days, a 3-day streak, mostly Rust\. /);
-    // LinkedIn asks for at least 100 characters.
-    expect(text(html).length).toBeGreaterThanOrEqual(100);
-    expect(text(await (await open("/nobody/2025")).text()).length).toBeGreaterThanOrEqual(100);
+    for (const page of [html, await (await open("/nobody/2025")).text()]) {
+      expect(text(page).length).toBeGreaterThanOrEqual(100);
+      expect(text(page).length).toBeLessThanOrEqual(160);
+      expect(page).toContain(`twitter:description" content="${text(page)}"`);
+    }
     expect(html).toContain('href="https://rewind.naschenweng.eu/?u=octo&amp;y=2025"');
     const image = /og:image" content="https:\/\/w([^"]+)"/.exec(html)![1]!;
     const res = await open(image);
@@ -193,7 +195,7 @@ describe("shared links", () => {
   });
   it("never calls GitHub or names anyone when nothing is saved", async () => {
     const html = await (await open("/nobody/2025")).text();
-    expect(html).toContain("<title>Github Rewind</title>");
+    expect(html).toContain("<title>Github Rewind: ");
     expect((await open("/nobody/2025.png")).status).toBe(404);
     expect(github).not.toHaveBeenCalled();
   });

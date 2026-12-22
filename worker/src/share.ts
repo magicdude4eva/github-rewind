@@ -3,8 +3,10 @@ import { withCommas, type Summary } from "./summary";
 const SCRIPT = "location.replace(document.links[0].href)";
 let scriptHash: string | undefined;
 
-/** LinkedIn wants at least 100 characters, so this is long enough on its own. */
-const INVITE = "Watch a year on GitHub played back as an 80s VHS tape, with music. Free, for any public username. Be kind, rewind.";
+const TITLE = "Github Rewind: your year on GitHub, on VHS tape";
+/** Sites want descriptions of 100 to 160 characters. */
+const INVITE = "Watch your year on GitHub played back as an 80s VHS tape, with music. Free, and for any public username. Be kind, rewind.";
+const SHORT_INVITE = "Watch the year played back as an 80s VHS tape, with music. Be kind, rewind.";
 
 const count = (n: number, one: string) => `${withCommas(n)} ${n === 1 ? one : `${one}s`}`;
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -15,7 +17,8 @@ function describe(s: Summary): string {
   if (s.activeDays) facts.push(count(s.activeDays, "active day"));
   if (s.longestStreak && s.longestStreak.days > 1) facts.push(`a ${s.longestStreak.days}-day streak`);
   if (s.topLanguages[0]) facts.push(`mostly ${s.topLanguages[0].name}`);
-  return `${escape(facts.join(", "))}. ${INVITE}`;
+  const text = facts.join(", ");
+  return `${escape(text)}. ${text.length < 38 ? INVITE : SHORT_INVITE}`;
 }
 
 /** A page for link previews. People go straight on to the website. */
@@ -23,7 +26,7 @@ export async function sharePage(site: string, self: string, login: string, year:
   scriptHash ??= btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(SCRIPT)))));
   // `login` has passed the route's pattern: letters, digits, _ and - only. So has summary.login at GitHub.
   const target = `${site}/?u=${login}&amp;y=${year}`;
-  const title = summary ? `${summary.login}'s ${year} on GitHub` : "Github Rewind";
+  const title = summary ? `${summary.login}'s ${year} on GitHub` : TITLE;
   const text = summary ? describe(summary) : INVITE;
   const image = summary ? `${self}.png?v=${version}` : `${site}/preview.png`;
   const html = `<!doctype html>
@@ -45,6 +48,8 @@ export async function sharePage(site: string, self: string, login: string, year:
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${title}, shown as the label of a VHS tape with a calendar of the year">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${text}">
 </head>
 <body>
 <p><a href="${target}">Play the rewind</a></p>
