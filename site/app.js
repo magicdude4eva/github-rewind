@@ -1,4 +1,4 @@
-import { loadRewind, RewindError, shareLink } from "./api.js";
+import { loadRewind, loadStats, RewindError, shareLink } from "./api.js";
 import { buildCards, dateOf, longDate, MONTHS, number, plural } from "./cards.js";
 import { pixels } from "./icons.js";
 import { drawPoster } from "./image.js";
@@ -365,3 +365,7 @@ addEventListener("keydown", (event) => {
 addEventListener("visibilitychange", () => { if (document.hidden && !story.hidden) setPaused(true); });
 addEventListener("popstate", route);
 route();
+
+loadStats().then((stats) => {
+  if (stats?.rewinds) $("#stats").textContent = `Tapes so far: ${plural(stats.rewinds, "rewind")} for ${stats.people === 1 ? "1 person" : `${number(stats.people)} people`}.`;
+});

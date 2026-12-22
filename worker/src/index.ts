@@ -92,6 +92,7 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext): Promis
   const shared = SHARE_ROUTE.exec(url.pathname);
   if (shared && (request.method === "GET" || request.method === "HEAD")) return share(env, ctx, url, shared);
   if (url.pathname === "/") return Response.redirect(env.ALLOWED_ORIGIN, 302);
+  if (url.pathname === "/api/stats" && request.method === "GET") return json(env, 200, await store.readStats(env.DB));
   const match = ROUTE.exec(url.pathname);
   if (!match) return json(env, 404, { state: "bad_request" });
   if (request.method !== "GET" && request.method !== "POST") return json(env, 405, { state: "bad_request" });
@@ -155,6 +156,10 @@ export default {
   async scheduled(_event, env) {
     const now = Date.now();
     await store.cleanup(env.DB, now);
-    if (env.OPT_OUT_REPO) await store.optOut(env.DB, await fetchOptOuts(env, env.OPT_OUT_REPO, now));
+    try {
+      if (env.OPT_OUT_REPO) await store.optOut(env.DB, await fetchOptOuts(env, env.OPT_OUT_REPO, now));
+    } finally {
+      await store.countRewinds(env.DB);
+    }
   },
 } satisfies ExportedHandler<Env>;

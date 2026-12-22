@@ -42,6 +42,7 @@ It uses only GitHub's official API. There is no crawling.
 | `POST /api/rewind/:login/:year` | Builds or refreshes the rewind if needed. `202` means: try again after `Retry-After`. |
 | `GET /:login/:year` | A link to share: shows a preview, then leads to the website. |
 | `GET /:login/:year.png` | The preview picture of a saved rewind. |
+| `GET /api/stats` | How many rewinds are saved, and for how many people. Counted every 15 minutes. |
 
 ## Development
 

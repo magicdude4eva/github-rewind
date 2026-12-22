@@ -73,6 +73,13 @@ export async function optOut(db: D1Database, logins: string[]) {
   ]);
 }
 
+/** Counting reads every row, so it runs on a schedule and not for each visitor. */
+export const countRewinds = (db: D1Database) =>
+  db.prepare("UPDATE stats SET (rewinds, people) = (SELECT count(*), count(DISTINCT login) FROM rewinds) WHERE id = 1").run();
+
+export const readStats = (db: D1Database) =>
+  db.prepare("SELECT rewinds, people FROM stats WHERE id = 1").first<{ rewinds: number; people: number }>();
+
 export const cleanup = (db: D1Database, now: number) =>
   db.batch([
     db.prepare("DELETE FROM locks WHERE expires_at <= ?").bind(now),

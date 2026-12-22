@@ -17,6 +17,16 @@ export const MESSAGES = {
 /** Has a preview picture, and leads back to this site. */
 export const shareLink = ({ login, year }) => `${API}/${login}/${year}`;
 
+/** How many rewinds exist, or null if that can't be read. */
+export async function loadStats() {
+  try {
+    const res = await fetch(`${API}/api/stats`, { signal: AbortSignal.timeout(10_000) });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 export class RewindError extends Error {
   constructor(state, retryAfter = 0) {
     const minutes = Math.ceil(retryAfter / 60);
