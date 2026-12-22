@@ -2,7 +2,7 @@
 
 Your year on GitHub as a short, swipeable story: contributions, streaks, top repositories, languages and more, for any public username.
 
-> **Status:** early development. The backend works locally. The website isn't built yet.
+> **Status:** early development. The website and backend work locally. Neither is online yet.
 
 Independent project, not affiliated with or endorsed by GitHub.
 
@@ -27,6 +27,8 @@ It uses only GitHub's official API. There is no crawling.
 - Only the calculated summary is stored: no commit messages, tokens or visitor data.
 - Private work appears only as a number, and only if the user shows it on their profile.
 - API responses ask search engines not to index them.
+- The browser remembers whether sound is on or off. Nothing else is stored there.
+- Profile pictures load directly from GitHub, so GitHub sees the visitor's request.
 
 ## API
 
@@ -46,13 +48,20 @@ npm test
 npm run typecheck
 ```
 
-To run it locally, put `GITHUB_TOKEN=...` in `worker/.dev.vars` (ignored by Git), then:
+To run the API locally, put `GITHUB_TOKEN=...` in `worker/.dev.vars` (ignored by Git), then:
 
 ```bash
 npx wrangler d1 migrations apply github-rewind --local
-npm run dev
+npm run dev -- --var ALLOWED_ORIGIN:http://localhost:8080
+```
+
+The website in `site/` is plain HTML, CSS and JavaScript without a build step. The music and tape noises are generated in the browser (`sound.js`). Run this from the repository root, then open <http://localhost:8080>:
+
+```bash
+node --test test/*.test.js
+python3 -m http.server 8080 --directory site
 ```
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The fonts in `site/fonts/` have their own licences, included there: Archivo and VT323 (SIL OFL 1.1), and Permanent Marker (Apache 2.0).
