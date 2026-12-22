@@ -110,22 +110,81 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
   return out;
 }
 
-/** A PNG of the rewind, or a general one without a name. */
-export async function picture(summary: Summary | null): Promise<Uint8Array> {
-  const pixels = draw(summary);
-  const line = WIDTH * SCALE + 1;
-  const raw = new Uint8Array(line * HEIGHT * SCALE);
-  const dark = NAMES.length;
-  for (let y = 0; y < HEIGHT; y++) {
-    const start = y * SCALE * line;
-    // Every line stores the difference to the one above (PNG filter 2), so repeated lines are zeros.
-    for (let row = 0; row < SCALE; row++) raw[start + row * line] = 2;
-    for (let x = 0; x < WIDTH; x++) {
-      const above = y ? pixels[(y - 1) * WIDTH + x]! + dark : 0;
-      raw.fill(pixels[y * WIDTH + x]! - above, start + 1 + x * SCALE, start + 1 + (x + 1) * SCALE);
+/**
+ * Compresses runs of equal bytes (zlib format, fixed codes, RFC 1950 and 1951).
+ * The picture has 756,000 bytes but only a few thousand runs, so this is far cheaper than CompressionStream.
+ */
+function zlibRuns() {
+  const out = [0x78, 0x01];
+  let bits = 0, used = 0, a = 1, b = 0;
+  const put = (value: number, count: number) => {
+    bits |= value << used;
+    for (used += count; used >= 8; used -= 8) {
+      out.push(bits & 255);
+      bits >>>= 8;
     }
-    // The last line of each block is darker, like the lines of a TV.
-    raw.fill(dark, start + (SCALE - 1) * line + 1, start + SCALE * line);
+  };
+  /** Huffman codes are stored highest bit first. */
+  const code = (value: number, count: number) => {
+    let reversed = 0;
+    for (let i = 0; i < count; i++) reversed |= ((value >> i) & 1) << (count - 1 - i);
+    put(reversed, count);
+  };
+  const symbol = (n: number) =>
+    n < 144 ? code(0x30 + n, 8) : n < 256 ? code(0x190 + n - 144, 9) : n < 280 ? code(n - 256, 7) : code(0xc0 + n - 280, 8);
+  /** Repeats the previous byte 3 to 258 times. */
+  const repeat = (length: number) => {
+    const l = length - 3;
+    if (length === 258) symbol(285);
+    else if (l < 8) symbol(257 + l);
+    else {
+      const extra = 29 - Math.clz32(l);
+      symbol(261 + 4 * extra + ((l >> extra) & 3));
+      put(l & ((1 << extra) - 1), extra);
+    }
+    code(0, 5);
+  };
+  put(0b011, 3);
+  return {
+    run(value: number, length: number) {
+      b = (b + length * a + (value * length * (length + 1)) / 2) % 65521;
+      a = (a + length * value) % 65521;
+      symbol(value);
+      for (length--; length >= 3; ) {
+        const part = Math.min(258, length);
+        repeat(part);
+        length -= part;
+      }
+      while (length-- > 0) symbol(value);
+    },
+    end() {
+      symbol(256);
+      if (used) put(0, 8 - used);
+      out.push(b >> 8, b & 255, a >> 8, a & 255);
+      return Uint8Array.from(out);
+    },
+  };
+}
+
+/** A PNG of the rewind, or a general one without a name. */
+export function picture(summary: Summary | null): Uint8Array {
+  const pixels = draw(summary);
+  const dark = NAMES.length;
+  const zlib = zlibRuns();
+  // Every line stores the difference to the one above (PNG filter 2), so repeated lines are zeros.
+  for (let y = 0; y < HEIGHT; y++) {
+    const difference = (x: number) => (pixels[y * WIDTH + x]! - (y ? pixels[(y - 1) * WIDTH + x]! + dark : 0)) & 255;
+    zlib.run(2, 1);
+    for (let x = 0; x < WIDTH; ) {
+      const start = x, value = difference(x);
+      while (++x < WIDTH && difference(x) === value);
+      zlib.run(value, (x - start) * SCALE);
+    }
+    for (let row = 2; row <= SCALE; row++) {
+      zlib.run(2, 1);
+      // The last line of each block is darker, like the lines of a TV.
+      zlib.run(row === SCALE ? dark : 0, WIDTH * SCALE);
+    }
   }
   const palette = new Uint8Array(dark * 6);
   NAMES.forEach((name, i) => {
@@ -139,8 +198,7 @@ export async function picture(summary: Summary | null): Promise<Uint8Array> {
   new DataView(header.buffer).setUint32(0, WIDTH * SCALE);
   new DataView(header.buffer).setUint32(4, HEIGHT * SCALE);
   header.set([8, 3, 0, 0, 0], 8);
-  const data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
-  const parts = [Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10), chunk("IHDR", header), chunk("PLTE", palette), chunk("IDAT", data), chunk("IEND", new Uint8Array())];
+  const parts = [Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10), chunk("IHDR", header), chunk("PLTE", palette), chunk("IDAT", zlib.end()), chunk("IEND", new Uint8Array())];
   const png = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
   let offset = 0;
   for (const part of parts) {

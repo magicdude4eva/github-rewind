@@ -177,6 +177,11 @@ describe("shared links", () => {
     const bytes = new Uint8Array(await res.arrayBuffer());
     expect([...bytes.slice(1, 4)]).toEqual([80, 78, 71]);
     expect(new DataView(bytes.buffer).getUint32(16)).toBe(1200);
+    const start = new TextDecoder("latin1").decode(bytes).indexOf("IDAT");
+    const data = bytes.slice(start + 4, start + 4 + new DataView(bytes.buffer).getUint32(start - 4));
+    // Also fails on a wrong checksum.
+    const raw = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer();
+    expect(raw.byteLength).toBe(1201 * 630);
     expect(github).not.toHaveBeenCalled();
   });
   it("never calls GitHub or names anyone when nothing is saved", async () => {
