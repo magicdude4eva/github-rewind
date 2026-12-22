@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: https://avatars.githubusercontent.com; connect-src https://rewind.naschenweng.info http://localhost:8787; base-uri 'none'; form-action 'self'">
+<title>Github Rewind</title>
+<meta name="description" content="Your year on GitHub, played back. For any public username.">
+<meta name="theme-color" content="#1424c8">
+<link rel="icon" href="favicon.svg">
+<link rel="preload" href="fonts/vt323.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body data-screen="blue">
+<svg width="0" height="0" hidden>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M3 1v14l11-7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M3 1h4v14H3zM9 1h4v14H9z"/></symbol>
+  <symbol id="i-rew" viewBox="0 0 16 16"><path d="M8 2v12L0 8zM16 2v12L8 8z"/></symbol>
+  <symbol id="i-ff" viewBox="0 0 16 16"><path d="M8 2v12l8-6zM0 2v12l8-6z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 16 16"><path d="M8 0l5 5h-3.500v6h-3V5H3zM1 8h2.500v5.500h9V8H15v8H1z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 16 16"><path d="M0 5h4l4-4v14l-4-4H0zM10 5h2v6h-2zM13 3h2v10h-2z"/></symbol>
+  <symbol id="i-muted" viewBox="0 0 16 16"><path d="M0 5h4l4-4v14l-4-4H0zM10 5h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2h-2V9h2V7h-2z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 16 16"><path d="M2 2h12v12H2z"/></symbol>
+</svg>
+<div class="osd" aria-hidden="true"><span id="mode"></span><span id="counter">0:00:00</span></div>
+<button id="sound"></button>
+<main id="home">
+  <h1>Github Rewind</h1>
+  <p class="lead">A year on GitHub, on tape. Write a username on the label.</p>
+  <form id="form">
+    <div class="tape">
+      <div class="label">
+        <label for="login">GitHub username</label>
+        <input id="login" name="u" required maxlength="39" pattern="@?[A-Za-z0-9][A-Za-z0-9_\-]*" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" title="Letters, numbers and hyphens">
+        <div class="side"><label for="year">Year</label><select id="year" name="y"></select></div>
+        <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="window" aria-hidden="true"><span class="reel"></span><span class="reel small"></span></div>
+      <div class="ribs" aria-hidden="true"></div>
+    </div>
+    <button class="primary" id="go"><svg><use href="#i-rew"/></svg><span aria-live="polite">Rewind</span></button>
+    <p id="status" role="status"></p>
+  </form>
+  <noscript><p>Github Rewind needs JavaScript.</p></noscript>
+  <footer>
+    <p>Uses public GitHub activity only. Independent project, not affiliated with GitHub. <a href="https://github.com/magicdude4eva/github-rewind">Source code</a></p>
+  </footer>
+</main>
+<section id="story" aria-label="Rewind" hidden>
+  <div class="stage" aria-live="polite"></div>
+  <div class="progress" aria-hidden="true"></div>
+  <nav aria-label="Cards">
+    <button id="prev"><svg aria-hidden="true"><use href="#i-rew"/></svg>Back</button>
+    <button id="pause"><svg aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span></button>
+    <button id="next"><svg aria-hidden="true"><use href="#i-ff"/></svg>Next</button>
+    <button id="share" popovertarget="menu"><svg aria-hidden="true"><use href="#i-share"/></svg>Share</button>
+    <button id="exit"><svg aria-hidden="true"><use href="#i-stop"/></svg>Stop</button>
+  </nav>
+  <div id="menu" popover aria-label="Share">
+    <button id="save">Save image</button>
+    <a id="share-x" target="_blank" rel="noopener noreferrer">Share on X</a>
+    <a id="share-linkedin" target="_blank" rel="noopener noreferrer">Share on LinkedIn</a>
+    <button id="copy">Copy link</button>
+  </div>
+</section>
+<div class="crt" aria-hidden="true"><i></i></div>
+</body>
+</html>
