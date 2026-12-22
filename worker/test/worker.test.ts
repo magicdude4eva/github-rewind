@@ -3,7 +3,7 @@ import { env as rawEnv } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "../src/index";
 import { acquire, isStale, MAX_CONCURRENT } from "../src/store";
-import { summarize, type GitHubUser } from "../src/summary";
+import { summarize, withCommas, type GitHubUser } from "../src/summary";
 
 const base = rawEnv as unknown as Env & { TEST_MIGRATIONS: any };
 let env: Env;
@@ -164,6 +164,9 @@ describe("api", () => {
 const open = (path: string) => worker.fetch!(new Request(`https://w${path}`) as any, env, ctx) as Promise<Response>;
 
 describe("shared links", () => {
+  it("writes large numbers with commas", () => {
+    expect([0, 999, 1000, 1234567].map(withCommas)).toEqual(["0", "999", "1,000", "1,234,567"]);
+  });
   it("shows a preview with a picture for a saved rewind", async () => {
     await call("POST", "octo/2025");
     github.mockClear();

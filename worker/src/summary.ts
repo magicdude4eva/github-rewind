@@ -137,3 +137,6 @@ export function summarize(user: GitHubUser, mergedPrs: number, year: number, tod
 }
 
 export type Summary = ReturnType<typeof summarize>;
+
+/** 1234567 becomes 1,234,567. Loading toLocaleString alone takes most of the free plan's 10 ms. */
+export const withCommas = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
