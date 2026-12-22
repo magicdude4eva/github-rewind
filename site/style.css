@@ -57,6 +57,7 @@ h1 { font-size: clamp(2.1rem, 9.2vw, 4.4rem); }
 .ribs { height: 2.2rem; margin: 3% 8% 0; background: repeating-linear-gradient(90deg, #0d0d10 0 3px, #26262d 3px 9px); }
 .primary { width: 100%; margin-top: 1.1rem; padding: .7rem; border: 0; border-radius: .25rem; background: var(--white); color: var(--screen); font-size: 2rem; display: flex; gap: .5em; align-items: center; justify-content: center; }
 .primary:disabled { cursor: progress; }
+#check { margin-top: .7rem; }
 #status { min-height: 2.4em; margin-top: .7rem; }
 footer { font-size: 1.2rem; }
 footer nav { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 1.3rem; margin-top: .3rem; }
