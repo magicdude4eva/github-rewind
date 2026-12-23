@@ -34,6 +34,36 @@ It uses only GitHub's official API. There is no crawling.
 - Anyone can [have their rewind removed](https://rewind.naschenweng.eu/imprint.html#opt-out): the Worker looks for issues with the label `opt-out` every 15 minutes, deletes what is saved about their authors and builds no new rewinds for them.
 - Profile pictures load directly from GitHub, so GitHub sees the visitor's request.
 
+## How it was built
+
+Built in a day by [Gerd Naschenweng](https://www.linkedin.com/in/gerdnaschenweng/) with [Claude Code](https://claude.com/claude-code): Gerd decided what it should do, look and sound like, Claude wrote the code and the tests.
+
+```mermaid
+flowchart LR
+  B[Browser] -->|page, music, poster| P[GitHub Pages]
+  B -->|username and year| W[Cloudflare Worker]
+  W <-->|saved rewinds| D[(D1 database)]
+  W -->|one query per new rewind| G[GitHub GraphQL API]
+  S[LinkedIn, Facebook, X] -->|share link| W
+```
+
+| Part | Made with |
+|---|---|
+| Website | Plain HTML, CSS and JavaScript modules. No framework, no build step, no dependencies. |
+| Tape, noise and scan lines | CSS gradients, one small SVG and three fonts |
+| Music and tape sounds | Web Audio. An original tune, written as notes in [`sound.js`](site/sound.js) and rendered in the browser. No audio files. |
+| Poster | Drawn on a canvas in the browser ([`image.js`](site/image.js)) |
+| API | A Cloudflare Worker in TypeScript, without runtime dependencies |
+| Share picture | The Worker draws it from a 240 × 126 grid, with its own pixel font and PNG writer ([`picture.ts`](worker/src/picture.ts)) |
+| Access to GitHub | A GitHub App, so the quota is separate from any personal account |
+
+Some decisions behind it:
+
+- **Save the summary, not the activity.** One query is enough for a year. After that, a rewind comes from the database, however often it is watched.
+- **Shared links never cost quota.** Previews only show rewinds that are already saved. Otherwise every robot on social media could trigger queries.
+- **Opting out needs no login system.** A request is a GitHub issue, so GitHub already proves who wrote it.
+- **The footer's numbers are counted on a schedule.** Visitors read one row instead of making the database count.
+
 ## API
 
 | Request | Result |
